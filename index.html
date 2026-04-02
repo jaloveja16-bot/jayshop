@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>JAY SHOP 🛍️</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root { --main: #1a1a1a; --bg: #fdfdfd; --radius: 20px; }
+        body { font-family: 'Tahoma', sans-serif; background: var(--bg); margin: 0; padding-bottom: 90px; }
+        
+        .header-container { background: #fff; padding: 10px 15px; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.03); }
+        .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .search-box { display: flex; align-items: center; background: #f4f4f4; padding: 4px 15px; border-radius: 25px; width: 100%; box-sizing: border-box; }
+        .search-box input { border: none; background: none; flex: 1; outline: none; font-size: 13px; height: 28px; }
+
+        .zones-bar { display: flex; gap: 10px; overflow-x: auto; padding: 12px 15px; scrollbar-width: none; background: #fff; border-bottom: 1px solid #f0f0f0; }
+        .zones-bar::-webkit-scrollbar { display: none; }
+        .zone-item { background: #f0f0f0; padding: 6px 14px; border-radius: 18px; white-space: nowrap; font-size: 12px; border: none; cursor: pointer; }
+        .zone-item.active { background: var(--main); color: #fff; font-weight: bold; }
+        
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 15px; }
+        .item { background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); position: relative; }
+        .item img { width: 100%; height: 170px; object-fit: cover; cursor: pointer; }
+        
+        .stock-tag { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.7); color: #fff; padding: 3px 8px; border-radius: 10px; font-size: 10px; z-index: 2; }
+        .out-of-stock { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.7); display: flex; align-items: center; justify-content: center; font-weight: bold; color: red; z-index: 5; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #fff; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #eee; z-index: 1000; }
+        .nav-item { text-align: center; font-size: 11px; color: #888; cursor: pointer; flex: 1; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; overflow-y: auto; }
+        .modal-content { background: #fff; width: 90%; max-width: 400px; margin: 30px auto; border-radius: 25px; padding: 22px; box-sizing: border-box; }
+        input, select { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #eee; border-radius: 12px; font-size: 13px; box-sizing: border-box; }
+        .btn-main { width: 100%; padding: 14px; background: var(--main); color: #fff; border: none; border-radius: 30px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+
+        /* ส่วนที่เพิ่มใหม่: CSS หน้าต่างคอมเม้นต์ */
+        .detail-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 3000; overflow-y: auto; }
+        .comment-area { padding: 15px; padding-bottom: 80px; }
+        .comment-item { border-bottom: 1px solid #eee; padding: 10px 0; font-size: 13px; }
+        .comment-img { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; margin-top: 5px; border: 1px solid #ddd; }
+        .comm-input-box { position: fixed; bottom: 0; width: 100%; background: #fff; display: flex; gap: 10px; padding: 10px; box-sizing: border-box; border-top: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="header-container">
+    <div class="top-row">
+        <h3 style="margin:0; font-size: 18px;">JAY SHOP 🛍️</h3>
+        <div style="display:flex; gap:12px; align-items: center;">
+            <div onclick="openProfile()" style="cursor:pointer; font-size:18px;">👤</div>
+            <div onclick="openCheckout()" style="cursor:pointer; font-weight:bold; background:#eee; padding:4px 12px; border-radius:15px; font-size:12px;">🛒 <span id="cart-count">0</span></div>
+        </div>
+    </div>
+    <div class="search-box">
+        <span style="font-size: 14px; color: #999;">🔍</span>
+        <input type="text" id="search-input" placeholder="ຄົ້ນຫາສິນຄ້າ..." onkeyup="searchProduct()">
+    </div>
+</div>
+
+<div class="zones-bar" id="zones-list">
+    <button class="zone-item active" onclick="filterZone('สินค้ามาแรง', this)">🔥 ສິນຄ້າມາແຮງ</button>
+    <button class="zone-item" onclick="filterZone('ทั้งหมด', this)">ທັງໝົດ</button>
+    <button class="zone-item" onclick="filterZone('เสื้อยืด', this)">ເສື້ອຢືດ</button>
+    <button class="zone-item" onclick="filterZone('เสื้อแขนยาว', this)">ເສື້ອແຂນຍາວ</button>
+    <button class="zone-item" onclick="filterZone('กางเกงขาสั้น', this)">ໂສ້ງຂາສັ້ນ</button>
+    <button class="zone-item" onclick="filterZone('กางเกงขายาว', this)">ໂສ້ງຂາຍາວ</button>
+    <button class="zone-item" onclick="filterZone('กางเกง6ถง', this)">ໂສ້ງ 6 ຖົງ</button>
+    <button class="zone-item" onclick="filterZone('หมวก', this)">ໝວກ</button>
+    <button class="zone-item" onclick="filterZone('เครื่องสำอาง', this)">ເຄື່ອງສຳອາງ</button>
+    <button class="zone-item" onclick="filterZone('รวมชุดผู้หญิง', this)">ລວມຊຸດຜູ້ຍິງ</button>
+</div>
+
+<div class="grid" id="product-display"></div>
+
+<div class="bottom-nav">
+    <div class="nav-item" onclick="location.reload()">🏠 ໜ້າແລກ</div>
+    <div class="nav-item" onclick="openCheckout()">📋 ອໍເດີ້</div>
+    <div class="nav-item" onclick="openAdmin()" style="color:#3498db; font-weight:bold;">⚙️ ແອດມິນ</div>
+</div>
+
+<div id="detail-modal" class="detail-modal">
+    <div style="padding: 15px; display: flex; align-items: center; border-bottom: 1px solid #eee; position: sticky; top:0; background:#fff; z-index:10;">
+        <span onclick="closeDetail()" style="font-size: 24px; cursor: pointer;">✕</span>
+        <h4 id="det-name" style="margin-left: 20px;"></h4>
+    </div>
+    <div class="comment-area">
+        <img id="det-img" style="width: 100%; border-radius: 15px; margin-bottom: 15px;">
+        <h3 id="det-price" style="color: #d35400;"></h3>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+        <h4 style="margin-bottom:10px;">💬 ຄອມເມັ້ນລູກຄ້າ</h4>
+        <div id="det-comments"></div>
+    </div>
+    <div class="comm-input-box">
+        <label style="font-size: 20px; cursor: pointer;">🖼️<input type="file" id="comm-file" hidden accept="image/*"></label>
+        <input type="text" id="comm-text" style="margin:0;" placeholder="ຂຽນຄອມເມັ້ນລີວິວ...">
+        <button onclick="postComment()" style="background:#000; color:#fff; border:none; padding: 0 15px; border-radius: 10px;">ສົ່ງ</button>
+    </div>
+</div>
+
+<div id="admin-panel" class="modal">
+    <div class="modal-content">
+        <h3>⚙️ ລະບົບແອດມິນ (JAY)</h3>
+        <button class="btn-main" style="background:#3498db; margin-bottom:15px;" onclick="checkCustomerInfo()">🔍 ກວດສອບຂໍ້ມູນລູກຄ້າລ່າສຸດ</button>
+        <hr style="border: 0.5px solid #eee; margin-bottom: 15px;">
+        <label style="font-size: 12px; font-weight:bold;">ເພີ່ມສິນຄ້າໃໝ່:</label>
+        <select id="p-zone" style="margin-top:5px;">
+            <option value="สินค้ามาแรง">🔥 ສິນຄ้າມາແຮງ</option>
+            <option value="เสื้อยืด">ເສື້ອຢືດ</option>
+            <option value="เสื้อแขนยาว">ເສື້ອແຂນຍາວ</option>
+            <option value="กางเกงขาสั้น">ໂສ້ງຂາສັ້ນ</option>
+            <option value="กางเกงขายาว">ໂສ້ງຂາຍາວ</option>
+            <option value="กางเกง6ถง">ໂສ້ງ 6 ຖົງ</option>
+            <option value="หมวก">ໝວກ</option>
+            <option value="เครื่องสำอาง">ເຄື່ອງສຳອາງ</option>
+            <option value="รวมชุดผู้หญิง">ລວມຊຸດຜູ້ຍິງ</option>
+        </select>
+        <input type="text" id="p-name" placeholder="ຊື່ສິນຄ້າ">
+        <input type="number" id="p-price" placeholder="ລາຄາ (ກີບ)">
+        <input type="number" id="p-stock" placeholder="ຈຳນວນສະຕັອກ">
+        <input type="text" id="p-img" placeholder="ລິ້ງຮູບພາບ (URL)">
+        <button class="btn-main" onclick="addNewProduct()">✅ ບັນທຶກສິນຄ້າ</button>
+        <button onclick="document.getElementById('admin-panel').style.display='none'" style="width:100%; border:none; background:none; color:#aaa; margin-top:10px;">ປິດອອກ</button>
+    </div>
+</div>
+
+<div id="checkout-modal" class="modal">
+    <div class="modal-content">
+        <h3>🛒 ກະຕ່າສິນຄ້າ</h3>
+        <div id="order-list"></div>
+        <div style="font-weight:bold; margin:15px 0; font-size:18px;">ລວມ: <span id="final-price">0</span> ₭</div>
+        <h4 style="margin:0 0 5px 0; font-size:14px;">🚚 ເລືອກບໍລິສັດຂົນສົ່ງ:</h4>
+        <select id="shipping-company">
+            <option value="ອານຸສິດ (Anousith)">ອານຸສິດ (Anousith)</option>
+            <option value="ມີໄຊ (Mixay)">ມີໄຊ (Mixay)</option>
+            <option value="ຮຸ່ງອາລຸນ (HAL)">ຮຸ່ງອາລຸນ (HAL)</option>
+            <option value="ຝາກລົດເມ">ຝາກລົດເມ</option>
+        </select>
+        <input type="text" id="shipping-branch" placeholder="ລະບຸສາຂາຂົນສົ່ງ...">
+        <div id="display-detail" style="background:#f0f7ff; padding:10px; border-radius:12px; font-size:11px; margin-top:10px; line-height:1.5;"></div>
+        <button class="btn-main" style="background:#25D366; margin-top:15px;" onclick="sendToWhatsApp()">📲 ຢືນຢັນການສັ່ງຊື້</button>
+        <button onclick="document.getElementById('checkout-modal').style.display='none'" style="width:100%; border:none; background:none; color:#aaa; margin-top:10px;">ກັບຄືນ</button>
+    </div>
+</div>
+
+<div id="profile-modal" class="modal">
+    <div class="modal-content">
+        <h3>👤 ຕັ້ງຄ່າຂໍ້ມູນລູກຄ້າ</h3>
+        <input type="text" id="u-name" placeholder="ຊື່ລູກຄ້າ">
+        <input type="tel" id="u-phone" placeholder="ເບີໂທ (WhatsApp)">
+        <input type="text" id="u-home" placeholder="ບ້ານ">
+        <input type="text" id="u-city" placeholder="ເມືອງ">
+        <input type="text" id="u-province" placeholder="ແຂວງ">
+        <button class="btn-main" onclick="saveProfile()">ບັນທຶກຂໍ້ມູນ</button>
+        <button onclick="document.getElementById('profile-modal').style.display='none'" style="width:100%; border:none; background:none; color:#aaa; margin-top:10px;">ປິດ</button>
+    </div>
+</div>
+
+<script>
+    // ส่วนที่เพิ่มคอมเม้นต์เข้าไปในฐานข้อมูลเดิม
+    let products = [
+        { id: 1, zone: "สินค้ามาแรง", name: "ເສື້ອຢືດ JAY Special", price: 120000, stock: 10, img: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400", reviews: [] },
+        { id: 2, zone: "กางเกงขายาว", name: "ໂສ້ງຢີນຂາກະບອກ", price: 195000, stock: 0, img: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=400", reviews: [] }
+    ];
+    let cart = [];
+    let currentZone = "สินค้ามาแรง";
+    let activeId = null; // ตัวแปรเก็บ id สินค้าที่กำลังดูคอมเม้นต์
+
+    function render() {
+        const display = document.getElementById('product-display');
+        const filtered = currentZone === "ทั้งหมด" ? products : products.filter(p => p.zone === currentZone);
+        display.innerHTML = filtered.map(p => `
+            <div class="item">
+                ${p.stock <= 0 ? '<div class="out-of-stock">ສິນຄ້າໝົດ!</div>' : ''}
+                <div class="stock-tag">ຍັງເຫຼືອ: ${p.stock}</div>
+                <img src="${p.img || 'https://via.placeholder.com/400'}" onclick="openDetail(${p.id})">
+                <div style="padding:10px;">
+                    <h4 onclick="openDetail(${p.id})" style="margin:0; font-size:13px; height:32px; overflow:hidden; cursor:pointer;">${p.name}</h4>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                        <b style="color:#d35400;">${p.price.toLocaleString()} ₭</b>
+                        <button onclick="addToCart(${p.id})" ${p.stock <= 0 ? 'disabled style="background:#ccc;"' : 'style="background:#000; color:#fff;"'} style="border:none; border-radius:50%; width:28px; height:28px; cursor:pointer;">+</button>
+                    </div>
+                </div>
+            </div>`).join('');
+    }
+
+    /* ส่วนที่เพิ่มใหม่: ฟังก์ชันจัดการคอมเม้นต์ */
+    function openDetail(id) {
+        activeId = id;
+        const p = products.find(i => i.id === id);
+        document.getElementById('det-name').innerText = p.name;
+        document.getElementById('det-price').innerText = p.price.toLocaleString() + " ₭";
+        document.getElementById('det-img').src = p.img;
+        renderComments();
+        document.getElementById('detail-modal').style.display = 'block';
+    }
+
+    function renderComments() {
+        const p = products.find(i => i.id === activeId);
+        const container = document.getElementById('det-comments');
+        if (!p.reviews) p.reviews = [];
+        container.innerHTML = p.reviews.map(r => `
+            <div class="comment-item">
+                <div>${r.text}</div>
+                ${r.img ? <img src="${r.img}" class="comment-img"> : ''}
+            </div>`).join('') || '<div style="color:#aaa;">ຍັງບໍ່ມີລີວິວເທື່ອ...</div>';
+    }
+
+    function postComment() {
+        const txt = document.getElementById('comm-text').value;
+        const file = document.getElementById('comm-file').files[0];
+        const p = products.find(i => i.id === activeId);
+        if(!txt && !file) return;
+
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                p.reviews.push({ text: txt, img: e.target.result });
+                resetComm();
+            };
+            reader.readAsDataURL(file);
+        } else {
+            p.reviews.push({ text: txt, img: null });
+            resetComm();
+        }
+    }
+
+    function resetComm() {
+        document.getElementById('comm-text').value = "";
+        document.getElementById('comm-file').value = "";
+        renderComments();
+    }
+
+    function closeDetail() { document.getElementById('detail-modal').style.display = 'none'; }
+
+    /* ฟังก์ชันระบบเดิมทั้งหมด (ห้ามแก้ไข) */
+    function checkCustomerInfo() {
+        const user = JSON.parse(localStorage.getItem('jay_user'));
+        if(user) {
+            alert(🔍 ຂໍ້ມູນລູກຄ້າລ່າສຸດ:\n------------------------\nຊື່: ${user.name}\nເບີໂທ: ${user.phone}\nບ້ານ: ${user.home}\nເມືອງ: ${user.city}\nແຂວງ: ${user.province});
+        } else {
+            alert("❌ ຍັງບໍ່ທັນມີຂໍ້ມູນລູກຄ້າໃນລະບົບ");
+        }
+    }
+
+    function addNewProduct() {
+        const name = document.getElementById('p-name').value;
+        const price = parseInt(document.getElementById('p-price').value);
+        const stock = parseInt(document.getElementById('p-stock').value);
+        const zone = document.getElementById('p-zone').value;
+        const img = document.getElementById('p-img').value;
+        if(!name || isNaN(price)) return alert("ປ້ອນຂໍ້ມູນໃຫ້ຄົບ!");
+        products.push({ id: Date.now(), zone, name, price, stock, img, reviews: [] });
+        alert("ບັນທຶກສຳເລັດ!");
+        document.getElementById('admin-panel').style.display = 'none';
+        render();
+    }
+
+    function filterZone(zone, btn) {
+        currentZone = zone;
+        document.querySelectorAll('.zone-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+    }
+
+    function searchProduct() {
+        const term = document.getElementById('search-input').value.toLowerCase();
+        const filtered = products.filter(p => p.name.toLowerCase().includes(term));
+        const display = document.getElementById('product-display');
+        display.innerHTML = filtered.map(p => `
+            <div class="item">
+                ${p.stock <= 0 ? '<div class="out-of-stock">ສິນຄ້າໝົດ!</div>' : ''}
+                <div class="stock-tag">ຍັງເຫຼືອ: ${p.stock}</div>
+                <img src="${p.img}" onclick="openDetail(${p.id})">
+                <div style="padding:10px;">
+                    <h4 onclick="openDetail(${p.id})" style="margin:0; font-size:13px; height:32px; overflow:hidden;">${p.name}</h4>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                        <b style="color:#d35400;">${p.price.toLocaleString()} ₭</b>
+                        <button onclick="addToCart(${p.id})" style="background:#000; color:#fff; border:none; border-radius:50%; width:28px; height:28px; cursor:pointer;">+</button>
+                    </div>
+                </div>
+            </div>`).join('');
+    }
+
+    function addToCart(id) {
+        const p = products.find(i => i.id === id);
+        if(p && p.stock > 0) {
+            cart.push({...p, cartId: Date.now()});
+            document.getElementById('cart-count').innerText = cart.length;
+        }
+    }
+
+    function openCheckout() {
+        if(cart.length === 0) return alert("ກະຕ່າຫວ່າງເປົ່າ!");
+        document.getElementById('checkout-modal').style.display = 'block';
+        updateCustomerDisplay();
+        document.getElementById('order-list').innerHTML = cart.map(i => `
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; border-bottom:1px solid #eee; padding-bottom:5px;">
+                <span style="font-size:12px;">${i.name}</span>
+                <button onclick="removeFromCart(${i.cartId})" style="border:none; color:red; background:none;">ລຶບ</button>
+            </div>`).join('');
+        const total = cart.reduce((s, i) => s + i.price, 0);
+        document.getElementById('final-price').innerText = total.toLocaleString();
+    }
+
+    function removeFromCart(cartId) {
+        cart = cart.filter(i => i.cartId !== cartId);
+        document.getElementById('cart-count').innerText = cart.length;
+        if(cart.length === 0) document.getElementById('checkout-modal').style.display = 'none';
+        else openCheckout();
+    }
+
+    function sendToWhatsApp() {
+        const user = JSON.parse(localStorage.getItem('jay_user'));
+        const shippingComp = document.getElementById('shipping-company').value;
+        const shippingBranch = document.getElementById('shipping-branch').value;
+        if(!user) return alert("ກະລຸນາໃສ່ຂໍ້ມູນໂປຣໄຟລ໌ກ່ອນ!");
+        if(!shippingBranch) return alert("ກະລຸນາລະບຸສາຂາຂົນສົ່ງ!");
+        const items = cart.map((i, idx) => ${idx+1}. ${i.name}).join('%0A');
+        const total = document.getElementById('final-price').innerText;
+        const message = 🛍️ *ມີລາຍການສັ່ງຊື້ໃໝ່!*%0A%0A📋 *ລາຍການ:*%0A${items}%0A%0A👤 *ລູກຄ້າ:* ${user.name} (${user.phone})%0A📍 *ທີ່ຢູ່:* ${user.home}, ${user.city}, ${user.province}%0A🚚 *ຂົນສົ່ງ:* ${shippingComp}%0A🏢 *ສາຂາ:* ${shippingBranch}%0A%0A💰 *ລວມ: ${total} ₭*;
+        window.open(https://wa.me/2076842422?text=${message}, '_blank');
+    }
+
+    function saveProfile() {
+        const user = { name: document.getElementById('u-name').value, phone: document.getElementById('u-phone').value, home: document.getElementById('u-home').value, city: document.getElementById('u-city').value, province: document.getElementById('u-province').value };
+        localStorage.setItem('jay_user', JSON.stringify(user));
+        alert("ບັນທຶກຮຽບຮ້ອຍ!");
+        document.getElementById('profile-modal').style.display = 'none';
+        updateCustomerDisplay();
+    }
+
+    function updateCustomerDisplay() {
+        const user = JSON.parse(localStorage.getItem('jay_user'));
+        const display = document.getElementById('display-detail');
+        if(user) display.innerHTML = <b>ຈັດສົ່ງໃຫ້:</b> ${user.name} (${user.phone})<br>${user.home}, ${user.city}, ${user.province};
+        else display.innerHTML = "ຍັງບໍ່ໄດ້ຕັ້ງຄ່າຂໍ້ມູນໂປຣໄຟລ໌";
+    }
+
+    function openProfile() { document.getElementById('profile-modal').style.display = 'block'; }
+    function openAdmin() { if(prompt("Password:") === "9102004") document.getElementById('admin-panel').style.display = 'block'; }
+
+    render();
+    updateCustomerDisplay();
+</script>
+</body>
+</html>
